@@ -7,6 +7,7 @@
 #include <iostream>
 #include "yaml/YamlEngine.h"
 #include "database/Database.h"
+#include "data/DataExchange.h"
 static int fail(int code,const QString& message={}){if(!message.isEmpty())std::cerr<<message.toStdString()<<std::endl;return code;}
 int main(int argc,char** argv){
  QCoreApplication app(argc,argv);QString error;

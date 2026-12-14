@@ -16,9 +16,17 @@ add_executable(NextBaseManager
   src/yaml/YamlEngine.cpp src/yaml/YamlEngine.h
   src/database/Database.cpp src/database/Database.h
   src/core/Types.h resources/resources.qrc)
+if(WIN32)
+  target_sources(NextBaseManager PRIVATE resources/nextbase.rc)
+endif()
 target_link_libraries(NextBaseManager PRIVATE Qt6::Widgets Qt6::Sql yaml-cpp::yaml-cpp)
 target_include_directories(NextBaseManager PRIVATE src)
 if(MSVC)
   target_compile_options(NextBaseManager PRIVATE /W4 /permissive- /utf-8)
 endif()
+enable_testing()
+add_executable(NextBaseTests tests/test_main.cpp src/yaml/YamlEngine.cpp src/database/Database.cpp)
+target_include_directories(NextBaseTests PRIVATE src)
+target_link_libraries(NextBaseTests PRIVATE Qt6::Core Qt6::Sql yaml-cpp::yaml-cpp)
+add_test(NAME NextBaseTests COMMAND NextBaseTests)
 install(TARGETS NextBaseManager RUNTIME DESTINATION .)

@@ -17,6 +17,7 @@
 #include <QTableView>
 #include <QSqlQueryModel>
 #include <QSqlQuery>
+#include <QSqlError>
 #include <QTableWidgetItem>
 #include <QInputDialog>
 #include <QRegularExpression>

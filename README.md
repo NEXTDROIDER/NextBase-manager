@@ -1,47 +1,45 @@
-# NextBase Manager
+# NextBase Manager + YAML Studio
 
-Нативное Windows-приложение для преобразования текстовых записей по YAML-схеме и сохранения результата в SQLite.
+Набор из двух нативных Windows-приложений для импорта данных по YAML-схемам и управления SQLite.
 
-> Текущий статус: начальная рабочая версия ядра импорта и оболочки интерфейса (0.1.0). Полный Database Explorer, визуальный Schema Designer, расширенные фильтры и экспорт будут добавляться отдельными этапами.
+## Приложения
+- **NextBase Manager** — импорт TXT/CSV/JSON/XLSX, проверка записей, предпросмотр, SQLite Database Explorer, резервное копирование и экспорт.
+- **NextBase YAML Studio** — отдельный редактор и генератор YAML-конфигураций с настройками полей, типов, обязательности, уникальности, значений по умолчанию, преобразований, описаний и предпросмотром YAML.
 
-## Возможности текущей версии
-- Qt 6 Widgets, C++20, CMake.
-- Загрузка YAML через yaml-cpp и проверка схемы.
-- Типизация Text, Integer, Real, Boolean, Date, DateTime.
-- Встроенные трансформации uppercase/lowercase.
-- Значения по умолчанию, required и предупреждения о неизвестных полях.
-- Ручной ввод и импорт TXT в предпросмотр.
-- Создание таблицы SQLite и параметризованная вставка записей.
-- Тёмная графитовая тема с бирюзовыми акцентами.
+## Индивидуальная подсказка для каждого YAML
+Каждая конфигурация может содержать собственное поле верхнего уровня `hint`. Manager показывает подсказку именно загруженного файла. YAML Studio позволяет редактировать её и сохранять вместе со схемой.
 
-## Пример
-Конфигурация: [examples/basic.yml](examples/basic.yml)
-
-Вход:
-```text
-HRN:520 TOVAR:8SHTUK
+Пример:
+```yaml
+version: 1
+table: inventory
+hint: |
+  Вводи одну запись на строку.
+  Пример: HRN:520 TOVAR:8SHTUK
+columns:
+  - name: HRN
+    source: HRN
+    type: Integer
+    required: true
+    unique: true
+  - name: TOVAR
+    source: TOVAR
+    type: Text
+    required: true
 ```
-Результат: HRN = 520, TOVAR = 8SHTUK.
+
+Полный пример: `examples/basic.yml`.
 
 ## Сборка Windows 10/11 x64
-Требуется Visual Studio 2022 (Desktop development with C++), Qt 6.8+ MSVC 2022 x64, CMake, Ninja или генератор Visual Studio, vcpkg.
+Нужны Visual Studio 2022 (Desktop development with C++), Qt 6.8+ MSVC 2022 x64, CMake и vcpkg.
 
 ```powershell
-vcpkg install yaml-cpp:x64-windows
+vcpkg install yaml-cpp:x64-windows sqlite3:x64-windows
 cmake -S . -B build -A x64 -DCMAKE_TOOLCHAIN_FILE="$env:VCPKG_INSTALLATION_ROOT/scripts/buildsystems/vcpkg.cmake"
 cmake --build build --config Release
+ctest --test-dir build -C Release --output-on-failure
 windeployqt build\Release\NextBaseManager.exe
+windeployqt build\Release\NextBaseYamlStudio.exe
 ```
 
-## Запуск
-1. Откройте YAML-файл.
-2. Выберите SQLite-файл (можно создать новый).
-3. Вставьте текст или загрузите TXT.
-4. Обработайте и проверьте предпросмотр.
-5. Добавьте корректные строки в базу.
-
-## Безопасность
-YAML задаёт только декларативные поля и разрешённые трансформации. Произвольный код или команды из конфигурации не выполняются.
-
-## CI
-Workflow Windows CI собирает Release x64 и публикует EXE с runtime-файлами как artifact. Сборка установщика публикуется при создании тега `v*`.
+Сборка создаёт `NextBaseManager.exe` и `NextBaseYamlStudio.exe`. Оба приложения публикуются в CI artifact и входят в установщик.

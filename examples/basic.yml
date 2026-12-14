@@ -1,14 +1,20 @@
 version: 1
-table: records
+table: inventory
+hint: |
+  Вводи одну запись на строку. Каждое поле записывай как КЛЮЧ:значение.
+  Пример: HRN:520 TOVAR:8SHTUK
+  HRN — целое число и обязательный уникальный идентификатор.
+  TOVAR — название товара; регистр автоматически переводится в верхний.
 columns:
   - name: HRN
     source: HRN
     type: Integer
     required: true
-    description: Идентификатор HRN
+    unique: true
+    description: Уникальный номер записи
   - name: TOVAR
     source: TOVAR
     type: Text
     required: true
     transform: uppercase
-    description: Наименование товара
+    description: Название товара

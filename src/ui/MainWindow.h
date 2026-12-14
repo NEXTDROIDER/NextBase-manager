@@ -12,5 +12,5 @@ private slots: void openYaml(); void openDatabase(); void processInput(); void i
 private:
  void buildUi(); void setStatus(const QString& text); void showPreview();
  nb::YamlEngine m_engine; nb::Database m_db; nb::ProcessResult m_result;
- QPlainTextEdit* m_input{}; QTableWidget* m_preview{}; QLabel* m_configLabel{}; QLabel* m_dbLabel{}; QString m_dbPath; QString m_yamlPath;
+ QPlainTextEdit* m_input{}; QTableWidget* m_preview{}; QLabel* m_configLabel{}; QLabel* m_dbLabel{}; QLabel* m_hintLabel{}; QString m_dbPath; QString m_yamlPath;
 };

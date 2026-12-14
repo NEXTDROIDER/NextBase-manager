@@ -66,23 +66,23 @@ void MainWindow::importData(){
   if(sheets.isEmpty()){QMessageBox::critical(this,"Excel","В книге нет листов или файл повреждён.");return;}
   bool ok=false;sheet=QInputDialog::getItem(this,"Лист Excel","Выбери лист:",sheets,0,false,&ok);if(!ok)return;
  }
- auto data=nb::DataExchange::readFile(path,sheet,{},&error);
+ auto importedData=nb::DataExchange::readFile(path,sheet,{},&error);
  if(!error.isEmpty()){QMessageBox::critical(this,"Импорт",error);return;}
- if(data.headers.isEmpty()||data.rows.isEmpty()){QMessageBox::information(this,"Импорт","В файле нет строк с данными.");return;}
+ if(importedData.headers.isEmpty()||importedData.rows.isEmpty()){QMessageBox::information(this,"Импорт","В файле нет строк с данными.");return;}
  QDialog dlg(this);dlg.setWindowTitle("Предпросмотр импорта · "+QFileInfo(path).fileName());dlg.resize(1050,650);
- auto* root=new QVBoxLayout(&dlg);root->addWidget(new QLabel(QString("Найдено строк: %1 · столбцов: %2").arg(data.rows.size()).arg(data.headers.size())));
+ auto* root=new QVBoxLayout(&dlg);root->addWidget(new QLabel(QString("Найдено строк: %1 · столбцов: %2").arg(importedData.rows.size()).arg(importedData.headers.size())));
  auto* mapping=new QTableWidget(m_engine.columns().size(),2);mapping->setHorizontalHeaderLabels({"Поле базы","Столбец файла"});mapping->horizontalHeader()->setSectionResizeMode(QHeaderView::Stretch);
  QVector<QComboBox*> combos;
  for(int i=0;i<m_engine.columns().size();++i){
   const auto& col=m_engine.columns()[i];mapping->setItem(i,0,new QTableWidgetItem(col.name));
   auto* combo=new QComboBox;combo->addItem("— не импортировать —",-1);
-  for(int j=0;j<data.headers.size();++j)combo->addItem(data.headers[j],j);
-  int found=-1;for(int j=0;j<data.headers.size();++j)if(data.headers[j].compare(col.source,Qt::CaseInsensitive)==0||data.headers[j].compare(col.name,Qt::CaseInsensitive)==0){found=j;break;}
+  for(int j=0;j<importedData.headers.size();++j)combo->addItem(importedData.headers[j],j);
+  int found=-1;for(int j=0;j<importedData.headers.size();++j)if(importedData.headers[j].compare(col.source,Qt::CaseInsensitive)==0||importedData.headers[j].compare(col.name,Qt::CaseInsensitive)==0){found=j;break;}
   combo->setCurrentIndex(found<0?0:found+1);mapping->setCellWidget(i,1,combo);combos.push_back(combo);
  }
  root->addWidget(new QLabel("Сопоставление полей"));root->addWidget(mapping);
- auto* preview=new QTableWidget(qMin(100,data.rows.size()),data.headers.size());preview->setHorizontalHeaderLabels(data.headers);
- for(int r=0;r<preview->rowCount();++r)for(int col=0;col<data.headers.size();++col){const QString v=col<data.rows[r].size()?data.rows[r][col]:QString();preview->setItem(r,col,new QTableWidgetItem(v));}
+ auto* preview=new QTableWidget(qMin(100,importedData.rows.size()),importedData.headers.size());preview->setHorizontalHeaderLabels(importedData.headers);
+ for(int r=0;r<preview->rowCount();++r)for(int col=0;col<importedData.headers.size();++col){const QString v=col<importedData.rows[r].size()?importedData.rows[r][col]:QString();preview->setItem(r,col,new QTableWidgetItem(v));}
  preview->horizontalHeader()->setSectionResizeMode(QHeaderView::ResizeToContents);preview->setAlternatingRowColors(true);
  root->addWidget(new QLabel("Первые 100 строк исходного файла"));root->addWidget(preview,1);
  auto* buttons=new QDialogButtonBox(QDialogButtonBox::Ok|QDialogButtonBox::Cancel);buttons->button(QDialogButtonBox::Ok)->setText("Импортировать");root->addWidget(buttons);
@@ -90,11 +90,11 @@ void MainWindow::importData(){
  if(dlg.exec()!=QDialog::Accepted)return;
  if(!m_db.ensureTable(m_engine.tableName(),m_engine.columns(),&error)){QMessageBox::critical(this,"SQLite",error);return;}
  int inserted=0,skipped=0;QStringList problems;
- for(int r=0;r<data.rows.size();++r){
+ for(int r=0;r<importedData.rows.size();++r){
   QVariantMap values;bool valid=true;
   for(int i=0;i<m_engine.columns().size();++i){
    const int source=combos[i]->currentData().toInt();const auto& col=m_engine.columns()[i];
-   QString value=(source>=0&&source<data.rows[r].size())?data.rows[r][source]:QString();
+   QString value=(source>=0&&source<importedData.rows[r].size())?importedData.rows[r][source]:QString();
    if(source<0||value.isEmpty()){if(col.required&&col.defaultValue.isEmpty()){valid=false;break;}if(source<0)continue;if(value.isEmpty()&&!col.defaultValue.isEmpty())value=col.defaultValue;}
    if(col.transform=="uppercase")value=value.toUpper();else if(col.transform=="lowercase")value=value.toLower();
    QVariant v=value;

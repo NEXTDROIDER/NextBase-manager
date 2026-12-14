@@ -26,6 +26,8 @@
 #include <QRegularExpression>
 #include <QItemSelectionModel>
 #include <QFileInfo>
+#include <algorithm>
+#include <functional>
 MainWindow::MainWindow(QWidget* p):QMainWindow(p){buildUi();setWindowTitle("NextBase Manager");resize(1180,760);}
 void MainWindow::buildUi(){
  setStyleSheet("QMainWindow,QWidget{background:#171b20;color:#e7edf2;font-family:'Segoe UI';font-size:10pt} QToolBar{background:#20262d;border:0;padding:8px;spacing:8px} QPushButton{background:#26343a;border:1px solid #34464a;border-radius:7px;padding:9px 14px} QPushButton:hover{background:#176b5c} QPlainTextEdit,QTableWidget,QTableView,QLineEdit,QComboBox{background:#101419;border:1px solid #303a42;border-radius:8px;padding:6px;selection-background-color:#147d69} QHeaderView::section{background:#242d34;color:#c8d4d9;padding:7px;border:0} QLabel#heading{font-size:18pt;font-weight:600;color:#f4f7f8}");
@@ -80,8 +82,8 @@ void MainWindow::exploreDatabase(){
  connect(save,&QPushButton::clicked,&dlg,[&](){if(model->submitAll()){model->select();status->setText(QString("Изменения сохранены · %1 записей").arg(model->rowCount()));}else{QMessageBox::critical(&dlg,"SQLite",model->lastError().text());}});
  connect(undo,&QPushButton::clicked,&dlg,[&](){model->revertAll();model->select();status->setText("Несохранённые изменения отменены.");});
  connect(refresh,&QPushButton::clicked,&dlg,[&](){model->select();view->resizeColumnsToContents();status->setText(QString("Обновлено · %1 записей").arg(model->rowCount()));});
- connect(backup,&QPushButton::clicked,&dlg,[&](){const QString p=QFileDialog::getSaveFileName(&dlg,"Сохранить резервную копию",QFileInfo(m_dbPath).completeBaseName()+"_backup.sqlite","SQLite (*.sqlite *.db)");if(p.isEmpty())return;model->submitAll();QString e;if(!m_db.backup(p,&e))QMessageBox::critical(&dlg,"Backup",e);else status->setText("Резервная копия создана: "+p);});
+ connect(backup,&QPushButton::clicked,&dlg,[&](){const QString p=QFileDialog::getSaveFileName(&dlg,"Сохранить резервную копию",QFileInfo(m_dbPath).completeBaseName()+"_backup.sqlite","SQLite (*.sqlite *.db)");if(p.isEmpty())return;if(!model->submitAll()){QMessageBox::critical(&dlg,"Backup",model->lastError().text());return;}QString e;if(!m_db.backup(p,&e))QMessageBox::critical(&dlg,"Backup",e);else status->setText("Резервная копия создана: "+p);});
  connect(restore,&QPushButton::clicked,&dlg,[&](){const QString p=QFileDialog::getOpenFileName(&dlg,"Выбрать резервную копию",{},"SQLite (*.sqlite *.db)");if(p.isEmpty())return;if(QMessageBox::warning(&dlg,"Восстановление","Текущая база будет заменена содержимым выбранной копии. Продолжить?",QMessageBox::Yes|QMessageBox::No)!=QMessageBox::Yes)return;model->revertAll();model->clear();QString e;if(!m_db.restore(p,&e)){QMessageBox::critical(&dlg,"Restore",e);model->select();return;}refreshTables();loadTable();status->setText("База восстановлена из: "+p);});
  auto* close=new QDialogButtonBox(QDialogButtonBox::Close);root->addWidget(close);connect(close,&QDialogButtonBox::rejected,&dlg,&QDialog::reject);
- dlg.exec();if(model->isDirty())model->revertAll();
+ dlg.exec();model->revertAll();
 }

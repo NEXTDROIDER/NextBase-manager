@@ -1,6 +1,7 @@
 #pragma once
 #include "core/Types.h"
 #include <QString>
+#include <QStringList>
 #include <QVector>
 #include <yaml-cpp/yaml.h>
 namespace nb {
@@ -14,7 +15,6 @@ public:
  ProcessResult process(const QString& input) const;
 private:
  QString m_table{"records"};
- QString m_recordSeparator{"\\n"};
  QString m_fieldPattern{"([A-Za-z_][A-Za-z0-9_]*)\\s*:\\s*(.*?)(?=\\s+[A-Za-z_][A-Za-z0-9_]*\\s*:|$)"};
  QVector<Column> m_columns;
  YAML::Node m_root;

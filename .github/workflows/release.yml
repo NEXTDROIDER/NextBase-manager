@@ -1,0 +1,37 @@
+name: Windows Release
+on:
+  push:
+    tags: ['v*']
+  workflow_dispatch:
+jobs:
+  package:
+    runs-on: windows-2022
+    steps:
+      - uses: actions/checkout@v4
+      - uses: jurplel/install-qt-action@v4
+        with:
+          version: '6.8.3'
+          host: windows
+          target: desktop
+          arch: win64_msvc2022_64
+          modules: 'qtsql'
+      - uses: ilammy/msvc-dev-cmd@v1
+      - name: Install yaml-cpp
+        run: vcpkg install yaml-cpp:x64-windows
+      - name: Configure and build
+        run: |
+          cmake -S . -B build -A x64 -DCMAKE_TOOLCHAIN_FILE="$env:VCPKG_INSTALLATION_ROOT/scripts/buildsystems/vcpkg.cmake"
+          cmake --build build --config Release --parallel
+      - name: Deploy Qt
+        run: windeployqt build/Release/NextBaseManager.exe
+      - name: Build installer
+        uses: Minionguyjpro/Inno-Setup-Action@v1.2.2
+        with:
+          path: installer/NextBaseManager.iss
+          options: /O+
+      - name: Publish release
+        uses: softprops/action-gh-release@v2
+        with:
+          files: |
+            build/Release/NextBaseManager.exe
+            installer/Output/NextBaseManager-Setup.exe

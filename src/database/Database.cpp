@@ -10,7 +10,7 @@ bool Database::open(const QString& path,QString* error){
 }
 bool Database::ensureTable(const QString& table,const QVector<Column>& cols,QString* error){
  QStringList defs{"id INTEGER PRIMARY KEY AUTOINCREMENT"};
- for(const auto& c:cols){QString d="\""+c.name+"\" "+sqlType(c.type);if(c.required)d+=" NOT NULL";if(c.unique)d+=" UNIQUE";if(!c.defaultValue.isEmpty())d+=" DEFAULT '"+c.defaultValue.toSqlEscaped()+"'";defs<<d;}
+ for(const auto& c:cols){QString d="\""+c.name+"\" "+sqlType(c.type);if(c.required)d+=" NOT NULL";if(c.unique)d+=" UNIQUE";if(!c.defaultValue.isEmpty())d+=" DEFAULT '"+QString(c.defaultValue).replace("'","''")+"'";defs<<d;}
  QSqlQuery q(m_db);if(!q.exec("CREATE TABLE IF NOT EXISTS \""+table+"\" ("+defs.join(",")+")")){if(error)*error=q.lastError().text();return false;}return true;
 }
 bool Database::insert(const QString& table,const QVariantMap& values,QString* error){

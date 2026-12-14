@@ -47,5 +47,16 @@ columns:
  if(!db.restore(backup,&error))return fail(18,error);
  auto restored=db.select("inventory");if(!restored.next()||restored.value(restored.record().indexOf("TOVAR")).toString()!="UPDATED")return fail(19);
  if(!db.tables().contains("inventory"))return fail(20);
+
+ const QStringList exportHeaders{"HRN","TOVAR"};const QVector<QStringList> exportRows{{"520","8SHTUK"},{"521","BOLT"}};
+ const QString csv=dir.filePath("roundtrip.csv");if(!nb::DataExchange::writeFile(csv,exportHeaders,exportRows,&error))return fail(21,error);
+ auto csvData=nb::DataExchange::readFile(csv,{},QChar(),&error);if(!error.isEmpty()||csvData.headers!=exportHeaders||csvData.rows.size()!=2||csvData.rows[0][1]!="8SHTUK")return fail(22,error);
+ const QString json=dir.filePath("roundtrip.json");if(!nb::DataExchange::writeFile(json,exportHeaders,exportRows,&error))return fail(23,error);
+ auto jsonData=nb::DataExchange::readFile(json,{},QChar(),&error);if(!error.isEmpty()||jsonData.rows.size()!=2||jsonData.rows[1][0]!="521")return fail(24,error);
+ const QString txt=dir.filePath("roundtrip.txt");if(!nb::DataExchange::writeFile(txt,exportHeaders,exportRows,&error))return fail(25,error);
+ auto txtData=nb::DataExchange::readFile(txt,{},QChar(),&error);if(!error.isEmpty()||txtData.rows.size()!=2||txtData.rows[0][0]!="520")return fail(26,error);
+ const QString xlsx=dir.filePath("roundtrip.xlsx");if(!nb::DataExchange::writeFile(xlsx,exportHeaders,exportRows,&error))return fail(27,error);
+ auto xlsxData=nb::DataExchange::readFile(xlsx,{},QChar(),&error);if(!error.isEmpty()||xlsxData.rows.size()!=2||xlsxData.rows[1][1]!="BOLT")return fail(28,error);
+
  std::cout<<"All NextBase tests passed\n";return 0;
 }

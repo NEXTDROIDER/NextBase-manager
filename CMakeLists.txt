@@ -11,16 +11,24 @@ endif()
 find_package(Qt6 6.5 REQUIRED COMPONENTS Widgets Sql)
 find_package(yaml-cpp CONFIG REQUIRED)
 find_package(SQLite3 REQUIRED)
+include(FetchContent)
+FetchContent_Declare(QXlsx GIT_REPOSITORY https://github.com/QtExcel/QXlsx.git GIT_TAG v1.5.1.1 GIT_SHALLOW TRUE)
+FetchContent_GetProperties(QXlsx)
+if(NOT qxlsx_POPULATED)
+  FetchContent_Populate(QXlsx)
+  add_subdirectory(${qxlsx_SOURCE_DIR}/QXlsx ${qxlsx_BINARY_DIR})
+endif()
 qt_standard_project_setup()
 add_executable(NextBaseManager
   src/app/main.cpp src/ui/MainWindow.cpp src/ui/MainWindow.h
   src/yaml/YamlEngine.cpp src/yaml/YamlEngine.h
   src/database/Database.cpp src/database/Database.h
+  src/data/DataExchange.cpp src/data/DataExchange.h
   src/core/Types.h resources/resources.qrc)
 if(WIN32)
   target_sources(NextBaseManager PRIVATE resources/nextbase.rc)
 endif()
-target_link_libraries(NextBaseManager PRIVATE Qt6::Widgets Qt6::Sql yaml-cpp::yaml-cpp SQLite::SQLite3)
+target_link_libraries(NextBaseManager PRIVATE Qt6::Widgets Qt6::Sql yaml-cpp::yaml-cpp SQLite::SQLite3 QXlsx::QXlsx)
 target_include_directories(NextBaseManager PRIVATE src)
 if(MSVC)
   target_compile_options(NextBaseManager PRIVATE /W4 /permissive- /utf-8)

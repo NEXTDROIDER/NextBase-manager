@@ -8,7 +8,7 @@
 class MainWindow:public QMainWindow{
  Q_OBJECT
 public: explicit MainWindow(QWidget* parent=nullptr);
-private slots: void openYaml(); void openDatabase(); void processInput(); void importTxt(); void addRecords(); void editSchema(); void exploreDatabase();
+private slots: void openYaml(); void openDatabase(); void processInput(); void importTxt(); void importData(); void addRecords(); void editSchema(); void exploreDatabase();
 private:
  void buildUi(); void setStatus(const QString& text); void showPreview();
  nb::YamlEngine m_engine; nb::Database m_db; nb::ProcessResult m_result;

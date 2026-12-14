@@ -7,6 +7,8 @@
 #include <QJsonObject>
 #include <QJsonValue>
 #include <QRegularExpression>
+#include <QSet>
+#include <QVariant>
 #include <xlsxdocument.h>
 namespace nb {
 static QVector<QStringList> parseDelimited(const QString& text,QChar delimiter){
@@ -43,13 +45,13 @@ TabularData DataExchange::readFile(const QString& path,const QString& sheet,QCha
   return out;
  }
  if(ext=="txt"){
-  const QRegularExpression fieldPattern("([A-Za-z_][A-Za-z0-9_]*)\\\\s*:\\\\s*(.*?)(?=\\\\s+[A-Za-z_][A-Za-z0-9_]*\\\\s*:|$)");
+  const QRegularExpression fieldPattern("([A-Za-z_][A-Za-z0-9_]*)\\s*:\\s*(.*?)(?=\\s+[A-Za-z_][A-Za-z0-9_]*\\s*:|$)");
   QVector<QVariantMap> records;QSet<QString> keys;
-  for(const QString& line:text.split(QRegularExpression("[\\\\r\\\\n]+"),Qt::SkipEmptyParts)){QVariantMap values;auto it=fieldPattern.globalMatch(line);while(it.hasNext()){auto m=it.next();values.insert(m.captured(1),m.captured(2).trimmed());keys.insert(m.captured(1));}if(!values.isEmpty())records<<values;}
+  for(const QString& line:text.split(QRegularExpression("[\\r\\n]+"),Qt::SkipEmptyParts)){QVariantMap values;auto it=fieldPattern.globalMatch(line);while(it.hasNext()){auto m=it.next();values.insert(m.captured(1),m.captured(2).trimmed());keys.insert(m.captured(1));}if(!values.isEmpty())records<<values;}
   if(!records.isEmpty()){out.headers=keys.values();out.headers.sort(Qt::CaseInsensitive);for(const auto& record:records){QStringList row;for(const auto& key:out.headers)row<<record.value(key).toString();out.rows<<row;}return out;}
  }
  if(delimiter.isNull()){
-  const QString first=text.section(QRegularExpression("[\\\\r\\\\n]"),0,0);const int commas=first.count(','),semis=first.count(';'),tabs=first.count('\\t');delimiter=(tabs>commas&&tabs>semis)?QChar('\\t'):(semis>commas?QChar(';'):QChar(','));
+  const QString first=text.section(QRegularExpression("[\\r\\n]"),0,0);const int commas=first.count(','),semis=first.count(';'),tabs=first.count('\\t');delimiter=(tabs>commas&&tabs>semis)?QChar('\\t'):(semis>commas?QChar(';'):QChar(','));
  }
  auto rows=parseDelimited(text,delimiter);if(rows.isEmpty())return out;
  out.headers=rows.takeFirst();for(auto& header:out.headers)header=header.trimmed();

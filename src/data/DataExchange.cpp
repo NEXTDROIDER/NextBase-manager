@@ -51,7 +51,7 @@ TabularData DataExchange::readFile(const QString& path,const QString& sheet,QCha
   if(!records.isEmpty()){out.headers=keys.values();out.headers.sort(Qt::CaseInsensitive);for(const auto& record:records){QStringList row;for(const auto& key:out.headers)row<<record.value(key).toString();out.rows<<row;}return out;}
  }
  if(delimiter.isNull()){
-  const QString first=text.section(QRegularExpression("[\\r\\n]"),0,0);const int commas=first.count(QStringLiteral(",")),semis=first.count(QStringLiteral(";")),tabs=first.count(QStringLiteral("\\t"));delimiter=(tabs>commas&&tabs>semis)?QChar('\t'):(semis>commas?QChar(';'):QChar(','));
+  const QString first=text.section(QRegularExpression("[\\r\\n]"),0,0);const int commas=first.count(QStringLiteral(",")),semis=first.count(QStringLiteral(";")),tabs=first.count(QStringLiteral("\t"));delimiter=(tabs>commas&&tabs>semis)?QChar('\t'):(semis>commas?QChar(';'):QChar(','));
  }
  auto rows=parseDelimited(text,delimiter);if(rows.isEmpty())return out;
  out.headers=rows.takeFirst();for(auto& header:out.headers)header=header.trimmed();

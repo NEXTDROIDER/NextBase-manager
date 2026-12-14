@@ -31,19 +31,19 @@ columns:
  nb::Database db;if(!db.open(dir.filePath("test.sqlite"),&error))return fail(6,error);
  if(!db.ensureTable(engine.tableName(),engine.columns(),&error))return fail(7,error);
  if(!db.insert("inventory",good.records[0].values,&error))return fail(8,error);
- auto rows=db.select("inventory","HRN",false,50,&error);if(!rows.next()||rows.value("HRN").toLongLong()!=520)return fail(9,error);
- const qint64 id=rows.value("id").toLongLong();
+ auto rows=db.select("inventory","HRN",false,50,&error);if(!rows.next()||rows.value(rows.record().indexOf("HRN")).toLongLong()!=520)return fail(9,error);
+ const qint64 id=rows.value(rows.record().indexOf("id")).toLongLong();
  if(!db.update("inventory",id,{{"TOVAR","UPDATED"}},&error))return fail(10,error);
- auto filtered=db.selectWhere("inventory","TOVAR","LIKE","UPD%");if(!filtered.next()||filtered.value("TOVAR").toString()!="UPDATED")return fail(11);
+ auto filtered=db.selectWhere("inventory","TOVAR","LIKE","UPD%");if(!filtered.next()||filtered.value(filtered.record().indexOf("TOVAR")).toString()!="UPDATED")return fail(11);
  if(db.insert("inventory",good.records[0].values,&error))return fail(12,"UNIQUE constraint was not enforced");
  nb::Column extra;extra.name="NOTE";extra.source="NOTE";extra.type="Text";extra.defaultValue="new";auto columns=engine.columns();columns.push_back(extra);
  if(!db.ensureTable("inventory",columns,&error))return fail(13,error);
- auto migrated=db.select("inventory");if(!migrated.next()||migrated.value("NOTE").toString()!="new")return fail(14);
+ auto migrated=db.select("inventory");if(!migrated.next()||migrated.value(migrated.record().indexOf("NOTE")).toString()!="new")return fail(14);
  const QString backup=dir.filePath("backup.sqlite");if(!db.backup(backup,&error))return fail(15,error);
  if(!db.remove("inventory",id,&error))return fail(16,error);
  auto empty=db.select("inventory");if(empty.next())return fail(17);
  if(!db.restore(backup,&error))return fail(18,error);
- auto restored=db.select("inventory");if(!restored.next()||restored.value("TOVAR").toString()!="UPDATED")return fail(19);
+ auto restored=db.select("inventory");if(!restored.next()||restored.value(restored.record().indexOf("TOVAR")).toString()!="UPDATED")return fail(19);
  if(!db.tables().contains("inventory"))return fail(20);
  std::cout<<"All NextBase tests passed\n";return 0;
 }

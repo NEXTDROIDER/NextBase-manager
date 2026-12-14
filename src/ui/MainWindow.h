@@ -8,9 +8,9 @@
 class MainWindow:public QMainWindow{
  Q_OBJECT
 public: explicit MainWindow(QWidget* parent=nullptr);
-private slots: void openYaml(); void openDatabase(); void processInput(); void importTxt(); void addRecords();
+private slots: void openYaml(); void openDatabase(); void processInput(); void importTxt(); void addRecords(); void editSchema(); void exploreDatabase();
 private:
  void buildUi(); void setStatus(const QString& text); void showPreview();
  nb::YamlEngine m_engine; nb::Database m_db; nb::ProcessResult m_result;
- QPlainTextEdit* m_input{}; QTableWidget* m_preview{}; QLabel* m_configLabel{}; QLabel* m_dbLabel{}; QString m_dbPath;
+ QPlainTextEdit* m_input{}; QTableWidget* m_preview{}; QLabel* m_configLabel{}; QLabel* m_dbLabel{}; QString m_dbPath; QString m_yamlPath;
 };

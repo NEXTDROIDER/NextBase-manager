@@ -10,6 +10,7 @@ public:
  bool loadFile(const QString& path, QString* error=nullptr);
  bool loadText(const QString& text, QString* error=nullptr);
  bool saveFile(const QString& path, QString* error=nullptr) const;
+ void setSchema(const QString& table,const QVector<Column>& columns);
  QVector<Column> columns() const { return m_columns; }
  QString tableName() const { return m_table; }
  ProcessResult process(const QString& input) const;

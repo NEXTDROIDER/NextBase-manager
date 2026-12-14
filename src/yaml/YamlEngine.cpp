@@ -16,7 +16,7 @@ bool YamlEngine::loadText(const QString& text, QString* error) {
   if(!m_root.IsMap() || !m_root["columns"] || !m_root["columns"].IsSequence()) throw std::runtime_error("YAML должен содержать массив columns.");
   m_table=QString::fromStdString(m_root["table"] ? m_root["table"].as<std::string>() : "records");
   const QRegularExpression identifier("^[A-Za-z_][A-Za-z0-9_]{0,62}$");
-  if(!identifier.match(m_table).hasMatch()) throw std::runtime_error("Имя таблицы должно содержать только латинские буквы, цифры и подчёркивание.");
+  if(!identifier.match(m_table).hasMatch()) throw std::runtime_error("Недопустимое имя таблицы.");
   m_columns.clear();
   for(const auto& n:m_root["columns"]) {
    if(!n.IsMap() || !n["name"]) throw std::runtime_error("У каждого столбца должно быть поле name.");
@@ -38,6 +38,10 @@ bool YamlEngine::loadText(const QString& text, QString* error) {
   if(m_columns.isEmpty()) throw std::runtime_error("Добавьте хотя бы один столбец.");
   return true;
  } catch(const std::exception& e){if(error)*error=QString::fromUtf8(e.what());return false;}
+}
+void YamlEngine::setSchema(const QString& table,const QVector<Column>& columns) {
+ m_table=table;m_columns=columns;m_root=YAML::Node(YAML::NodeType::Map);m_root["version"]=1;m_root["table"]=table.toStdString();m_root["columns"]=YAML::Node(YAML::NodeType::Sequence);
+ for(const auto& c:columns){YAML::Node n;n["name"]=c.name.toStdString();n["source"]=c.source.toStdString();n["type"]=c.type.toStdString();n["required"]=c.required;n["unique"]=c.unique;if(!c.defaultValue.isEmpty())n["default"]=c.defaultValue.toStdString();if(!c.transform.isEmpty())n["transform"]=c.transform.toStdString();if(!c.description.isEmpty())n["description"]=c.description.toStdString();m_root["columns"].push_back(n);}
 }
 bool YamlEngine::saveFile(const QString& path, QString* error) const {
  try { YAML::Emitter out; out << m_root; QFile f(path); if(!f.open(QIODevice::WriteOnly|QIODevice::Text)){if(error)*error=f.errorString();return false;} f.write(out.c_str()); return true; }
@@ -64,7 +68,6 @@ ProcessResult YamlEngine::process(const QString& input) const {
    else if(c.type=="Boolean"){QString b=s.toLower();if(b=="true"||b=="1"||b=="yes"||b=="да")v=true;else if(b=="false"||b=="0"||b=="no"||b=="нет")v=false;else{rec.error=QString("Строка %1: неверное Boolean в %2.").arg(lineNo+1).arg(c.name);break;}}
    else if(c.type=="Date"&&!QDate::fromString(s,Qt::ISODate).isValid()){rec.error=QString("Строка %1: дата %2 должна быть YYYY-MM-DD.").arg(lineNo+1).arg(c.name);break;}
    else if(c.type=="DateTime"&&!QDateTime::fromString(s,Qt::ISODate).isValid()){rec.error=QString("Строка %1: неверный DateTime в %2.").arg(lineNo+1).arg(c.name);break;}
-   else if(c.type=="JSON"){try{YAML::Load(s.toStdString());}catch(...){rec.error=QString("Строка %1: поле %2 содержит некорректный JSON/YAML scalar.").arg(lineNo+1).arg(c.name);break;}v=s;}
    else v=s;
    rec.values.insert(c.name,v);
   }

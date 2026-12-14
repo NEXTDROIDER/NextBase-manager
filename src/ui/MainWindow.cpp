@@ -32,6 +32,7 @@
 #include <QRegularExpression>
 #include <QItemSelectionModel>
 #include <QFrame>
+#include <QProcess>
 #include <QGridLayout>
 #include <algorithm>
 #include <functional>
@@ -44,7 +45,7 @@ void MainWindow::buildUi(){
  auto* section=new QLabel("РАБОЧЕЕ ПРОСТРАНСТВО");section->setObjectName("muted");nav->addWidget(section);
  auto addNav=[&](const QString& text,const std::function<void()>& action){auto* b=new QPushButton(text);b->setMinimumHeight(42);nav->addWidget(b);connect(b,&QPushButton::clicked,this,action);};
  addNav("▤  Открыть YAML",[this]{openYaml();});addNav("▦  База данных",[this]{openDatabase();});addNav("⇧  Импорт данных",[this]{importData();});addNav("✎  Конструктор схемы",[this]{editSchema();});addNav("▧  Обозреватель БД",[this]{exploreDatabase();});addNav("＋  Импорт TXT",[this]{importTxt();});
- nav->addStretch();auto* studio=new QPushButton("✧  YAML Studio");studio->setMinimumHeight(44);studio->setStyleSheet("background:#173c39;border:1px solid #23685c;color:#bdf4e6;font-weight:600");nav->addWidget(studio);connect(studio,&QPushButton::clicked,this,[]{QMessageBox::information(nullptr,"NextBase YAML Studio","Открой NextBaseYamlStudio.exe из папки установки. Это отдельное приложение генератора YAML.");});
+ nav->addStretch();auto* studio=new QPushButton("✧  YAML Studio");studio->setMinimumHeight(44);studio->setStyleSheet("background:#173c39;border:1px solid #23685c;color:#bdf4e6;font-weight:600");nav->addWidget(studio);connect(studio,&QPushButton::clicked,this,[]{const QString exe=QCoreApplication::applicationDirPath()+"/NextBaseYamlStudio.exe";if(!QFileInfo::exists(exe)){QMessageBox::warning(nullptr,"YAML Studio","Не найден NextBaseYamlStudio.exe рядом с NextBaseManager.exe.");return;}QProcess::startDetached(exe,{});});
  auto* version=new QLabel("NEXTDROIDER  •  v0.2");version->setObjectName("muted");nav->addWidget(version);outer->addWidget(side);
  auto* content=new QWidget;auto* root=new QVBoxLayout(content);root->setContentsMargins(28,24,28,22);root->setSpacing(16);
  auto* heading=new QHBoxLayout;auto* titleBox=new QVBoxLayout;auto* title=new QLabel("Импорт данных");title->setObjectName("pageTitle");auto* subtitle=new QLabel("Преобразование записей по YAML-схеме и управление SQLite");subtitle->setObjectName("muted");titleBox->addWidget(title);titleBox->addWidget(subtitle);heading->addLayout(titleBox);heading->addStretch();auto* appTag=new QLabel("●  LOCAL WORKSPACE");appTag->setStyleSheet("color:#6bd9b4;background:#17332f;border-radius:10px;padding:8px 12px;font-weight:600");heading->addWidget(appTag,0,Qt::AlignVCenter);root->addLayout(heading);
@@ -86,4 +87,42 @@ void MainWindow::editSchema(){
  QVector<nb::Column> cols;const QRegularExpression ident("^[A-Za-z_][A-Za-z0-9_]{0,62}$");const QStringList types{"Text","Integer","Real","Boolean","Date","DateTime","JSON"};
  for(int r=0;r<grid->rowCount();++r){nb::Column c;auto cell=[&](int col){auto* it=grid->item(r,col);return it?it->text().trimmed():QString();};c.name=cell(0);c.source=cell(1);c.type=cell(2);c.required=grid->item(r,3)->checkState()==Qt::Checked;c.unique=grid->item(r,4)->checkState()==Qt::Checked;c.defaultValue=cell(5);c.transform=cell(6);if(c.name.isEmpty())continue;if(!ident.match(c.name).hasMatch()||!types.contains(c.type)||(!c.transform.isEmpty()&&c.transform!="uppercase"&&c.transform!="lowercase")){QMessageBox::warning(this,"Схема","Проверьте имя, тип и трансформацию столбца "+c.name);return;}if(!ident.match(c.source).hasMatch()){QMessageBox::warning(this,"Схема","Недопустимое имя источника: "+c.source);return;}for(const auto& old:cols)if(old.name.compare(c.name,Qt::CaseInsensitive)==0){QMessageBox::warning(this,"Схема","Повтор имени столбца: "+c.name);return;}cols.push_back(c);}
  if(!ident.match(name->text().trimmed()).hasMatch()||cols.isEmpty()){QMessageBox::warning(this,"Схема","Укажите корректное имя таблицы и хотя бы один столбец.");return;}m_engine.setSchema(name->text().trimmed(),cols);m_engine.setHint(hint->toPlainText().trimmed());QString path=m_yamlPath;if(path.isEmpty())path=QFileDialog::getSaveFileName(this,"Сохранить YAML",{},"YAML (*.yml *.yaml)");if(path.isEmpty())return;QString e;if(!m_engine.saveFile(path,&e)){QMessageBox::critical(this,"YAML",e);return;}m_yamlPath=path;m_configLabel->setText(QFileInfo(path).fileName());m_hintLabel->setText(m_engine.hint());if(!m_dbPath.isEmpty()&&!m_db.ensureTable(m_engine.tableName(),m_engine.columns(),&e))QMessageBox::warning(this,"SQLite",e);setStatus("Структура и подсказка YAML сохранены");
+}
+
+void MainWindow::exploreDatabase(){
+ if(m_dbPath.isEmpty()){QMessageBox::information(this,"Database Explorer","Сначала откройте SQLite-базу.");return;}
+ QDialog dlg(this);dlg.setWindowTitle("Database Explorer 2.0 · "+QFileInfo(m_dbPath).fileName());dlg.resize(1180,720);
+ auto* root=new QVBoxLayout(&dlg);
+ auto* top=new QHBoxLayout;auto* tableBox=new QComboBox;tableBox->setMinimumWidth(190);auto* search=new QLineEdit;search->setPlaceholderText("Поиск по всем столбцам…");search->setClearButtonEnabled(true);top->addWidget(new QLabel("Таблица"));top->addWidget(tableBox);top->addWidget(search,1);root->addLayout(top);
+ auto* view=new QTableView;view->setAlternatingRowColors(true);view->setSelectionBehavior(QAbstractItemView::SelectRows);view->setSelectionMode(QAbstractItemView::ExtendedSelection);view->setSortingEnabled(true);view->setEditTriggers(QAbstractItemView::DoubleClicked|QAbstractItemView::EditKeyPressed|QAbstractItemView::AnyKeyPressed);view->horizontalHeader()->setStretchLastSection(true);view->verticalHeader()->setDefaultSectionSize(30);root->addWidget(view,1);
+ auto* actions=new QHBoxLayout;auto* add=new QPushButton("＋ Добавить строку");auto* remove=new QPushButton("Удалить выбранные");auto* save=new QPushButton("Сохранить изменения");auto* undo=new QPushButton("Отменить");auto* refresh=new QPushButton("Обновить");auto* backup=new QPushButton("Backup");auto* restore=new QPushButton("Restore");auto* exportSelected=new QPushButton("Экспорт выбранных");for(auto* b:{add,remove,save,undo,refresh,backup,restore,exportSelected})actions->addWidget(b);root->addLayout(actions);
+ auto* status=new QLabel("Готово");root->addWidget(status);
+ auto* model=new QSqlTableModel(&dlg,m_db.connection());model->setEditStrategy(QSqlTableModel::OnManualSubmit);
+ auto* proxy=new QSortFilterProxyModel(&dlg);proxy->setSourceModel(model);proxy->setFilterCaseSensitivity(Qt::CaseInsensitive);proxy->setFilterKeyColumn(-1);proxy->setSortCaseSensitivity(Qt::CaseInsensitive);view->setModel(proxy);
+ auto refreshTables=[&](){QString e;const QString keep=tableBox->currentText();tableBox->blockSignals(true);tableBox->clear();tableBox->addItems(m_db.tables(&e));int idx=tableBox->findText(keep);if(idx>=0)tableBox->setCurrentIndex(idx);else if(tableBox->count())tableBox->setCurrentIndex(0);tableBox->blockSignals(false);if(!e.isEmpty())status->setText("Ошибка: "+e);};
+ auto loadTable=[&](){const QString table=tableBox->currentText();if(table.isEmpty())return;model->clear();model->setTable(table);model->setSort(-1,Qt::AscendingOrder);model->select();if(model->lastError().isValid()){status->setText("Ошибка SQLite: "+model->lastError().text());return;}for(int c=0;c<model->columnCount();++c){const QString field=model->headerData(c,Qt::Horizontal).toString();model->setHeaderData(c,Qt::Horizontal,field);}view->resizeColumnsToContents();status->setText(QString("%1 · %2 записей · %3 столбцов").arg(table).arg(model->rowCount()).arg(model->columnCount()));};
+ refreshTables();loadTable();
+ connect(tableBox,&QComboBox::currentTextChanged,&dlg,[&](const QString&){loadTable();});
+ connect(search,&QLineEdit::textChanged,proxy,&QSortFilterProxyModel::setFilterFixedString);
+ connect(add,&QPushButton::clicked,&dlg,[&](){if(tableBox->currentText().isEmpty())return;const int row=model->rowCount();if(!model->insertRow(row)){QMessageBox::warning(&dlg,"Добавление",model->lastError().text());return;}const QModelIndex idx=proxy->mapFromSource(model->index(row,0));if(idx.isValid()){view->setCurrentIndex(idx);view->edit(idx);}status->setText("Новая строка добавлена. Заполни поля и нажми «Сохранить изменения».");});
+ connect(remove,&QPushButton::clicked,&dlg,[&](){auto selected=view->selectionModel()->selectedRows();if(selected.isEmpty()){QMessageBox::information(&dlg,"Удаление","Сначала выбери строки.");return;}if(QMessageBox::question(&dlg,"Удаление",QString("Удалить выбранные строки (%1)?").arg(selected.size()))!=QMessageBox::Yes)return;QVector<int> rows;for(const auto& idx:selected)rows.push_back(proxy->mapToSource(idx).row());std::sort(rows.begin(),rows.end(),std::greater<int>());for(int row:rows)model->removeRow(row);status->setText(QString("Помечено к удалению строк: %1. Нажми «Сохранить изменения».").arg(rows.size()));});
+ connect(save,&QPushButton::clicked,&dlg,[&](){if(model->submitAll()){model->select();status->setText(QString("Изменения сохранены · %1 записей").arg(model->rowCount()));}else{QMessageBox::critical(&dlg,"SQLite",model->lastError().text());}});
+ connect(undo,&QPushButton::clicked,&dlg,[&](){model->revertAll();model->select();status->setText("Несохранённые изменения отменены.");});
+ connect(refresh,&QPushButton::clicked,&dlg,[&](){model->select();view->resizeColumnsToContents();status->setText(QString("Обновлено · %1 записей").arg(model->rowCount()));});
+ connect(backup,&QPushButton::clicked,&dlg,[&](){const QString p=QFileDialog::getSaveFileName(&dlg,"Сохранить резервную копию",QFileInfo(m_dbPath).completeBaseName()+"_backup.sqlite","SQLite (*.sqlite *.db)");if(p.isEmpty())return;if(!model->submitAll()){QMessageBox::critical(&dlg,"Backup",model->lastError().text());return;}QString e;if(!m_db.backup(p,&e))QMessageBox::critical(&dlg,"Backup",e);else status->setText("Резервная копия создана: "+p);});
+ 
+ connect(exportSelected,&QPushButton::clicked,&dlg,[&](){
+  const auto selected=view->selectionModel()->selectedRows();
+  if(selected.isEmpty()){QMessageBox::information(&dlg,"Экспорт","Выбери одну или несколько строк в таблице.");return;}
+  const QString path=QFileDialog::getSaveFileName(&dlg,"Экспорт выбранных записей",tableBox->currentText()+".csv","CSV (*.csv);;JSON (*.json);;TXT (*.txt);;Excel (*.xlsx)");
+  if(path.isEmpty())return;
+  QStringList headers;for(int col=0;col<model->columnCount();++col)headers<<model->headerData(col,Qt::Horizontal).toString();
+  QVector<QStringList> rows;for(const auto& proxyIndex:selected){const int row=proxyIndex.row();QStringList values;for(int col=0;col<proxy->columnCount();++col)values<<proxy->data(proxy->index(row,col)).toString();rows.push_back(values);}
+  QString e;if(!nb::DataExchange::writeFile(path,headers,rows,&e)){QMessageBox::critical(&dlg,"Экспорт",e);return;}
+  status->setText(QString("Экспортировано выбранных записей: %1").arg(rows.size()));
+ });
+
+ connect(restore,&QPushButton::clicked,&dlg,[&](){const QString p=QFileDialog::getOpenFileName(&dlg,"Выбрать резервную копию",{},"SQLite (*.sqlite *.db)");if(p.isEmpty())return;if(QMessageBox::warning(&dlg,"Восстановление","Текущая база будет заменена содержимым выбранной копии. Продолжить?",QMessageBox::Yes|QMessageBox::No)!=QMessageBox::Yes)return;model->revertAll();model->clear();QString e;if(!m_db.restore(p,&e)){QMessageBox::critical(&dlg,"Restore",e);model->select();return;}refreshTables();loadTable();status->setText("База восстановлена из: "+p);});
+ auto* close=new QDialogButtonBox(QDialogButtonBox::Close);root->addWidget(close);connect(close,&QDialogButtonBox::rejected,&dlg,&QDialog::reject);
+ dlg.exec();model->revertAll();
 }

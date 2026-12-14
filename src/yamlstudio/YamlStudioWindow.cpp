@@ -13,6 +13,7 @@
 #include <QSet>
 #include <QSignalBlocker>
 #include <QFileInfo>
+#include <functional>
 #include <yaml-cpp/yaml.h>
 YamlStudioWindow::YamlStudioWindow(QWidget* p):QMainWindow(p){buildUi();setWindowTitle("NextBase YAML Studio");resize(1240,820);}
 void YamlStudioWindow::buildUi(){

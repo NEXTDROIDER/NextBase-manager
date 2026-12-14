@@ -15,7 +15,6 @@ jobs:
           host: windows
           target: desktop
           arch: win64_msvc2022_64
-          modules: 'qtsql'
       - uses: ilammy/msvc-dev-cmd@v1
       - name: Install dependencies
         run: vcpkg install yaml-cpp:x64-windows
@@ -23,6 +22,8 @@ jobs:
         run: cmake -S . -B build -A x64 -DCMAKE_TOOLCHAIN_FILE="$env:VCPKG_INSTALLATION_ROOT/scripts/buildsystems/vcpkg.cmake"
       - name: Build
         run: cmake --build build --config Release --parallel
+      - name: Test
+        run: ctest --test-dir build -C Release --output-on-failure
       - name: Deploy Qt
         run: windeployqt build/Release/NextBaseManager.exe
       - uses: actions/upload-artifact@v4

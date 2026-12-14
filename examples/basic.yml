@@ -1,0 +1,14 @@
+version: 1
+table: records
+columns:
+  - name: HRN
+    source: HRN
+    type: Integer
+    required: true
+    description: Идентификатор HRN
+  - name: TOVAR
+    source: TOVAR
+    type: Text
+    required: true
+    transform: uppercase
+    description: Наименование товара

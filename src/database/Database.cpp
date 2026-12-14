@@ -5,6 +5,7 @@
 #include <QFileInfo>
 #include <QRegularExpression>
 #include <QSet>
+#include <sqlite3.h>
 namespace nb {
 bool Database::validIdentifier(const QString& s){return QRegularExpression("^[A-Za-z_][A-Za-z0-9_]{0,62}$").match(s).hasMatch();}
 QString Database::quoteIdentifier(const QString& s){return "\""+s+"\"";}
@@ -48,13 +49,27 @@ QSqlQuery Database::selectWhere(const QString& table,const QString& column,const
  QSqlQuery q(m_db);static const QSet<QString> ops{"=","!=","<",">","<=",">=","LIKE"};if(!validIdentifier(table)||!validIdentifier(column)||!ops.contains(operation.toUpper())){if(error)*error="Недопустимое условие фильтра.";return q;}QString sql="SELECT * FROM "+quoteIdentifier(table)+" WHERE "+quoteIdentifier(column)+" "+operation.toUpper()+" ?";if(!orderBy.isEmpty()){if(!validIdentifier(orderBy)){if(error)*error="Недопустимое поле сортировки.";return q;}sql+=" ORDER BY "+quoteIdentifier(orderBy)+(descending?" DESC":" ASC");}sql+=" LIMIT "+QString::number(qBound(1,limit,10000));q.prepare(sql);q.addBindValue(value);if(!q.exec()&&error)*error=q.lastError().text();return q;
 }
 QStringList Database::tables(QString* error) const{QStringList result;QSqlQuery q(m_db);if(!q.exec("SELECT name FROM sqlite_master WHERE type='table' AND name NOT LIKE 'sqlite_%' ORDER BY name")){if(error)*error=q.lastError().text();return result;}while(q.next())result<<q.value(0).toString();return result;}
-bool Database::backup(const QString& destination,QString* error){if(!m_db.isOpen()||destination.isEmpty()){if(error)*error="База не открыта или не указан путь резервной копии.";return false;}const QString target=QFileInfo(destination).absoluteFilePath();if(target==m_path||QFile::exists(target)){if(error)*error="Файл уже существует или совпадает с текущей базой.";return false;}QSqlQuery q(m_db);q.prepare("VACUUM INTO ?");q.addBindValue(target);if(!q.exec()){if(error)*error=q.lastError().text();return false;}return true;}
+bool Database::backup(const QString& destination,QString* error){
+ if(!m_db.isOpen()||destination.isEmpty()){if(error)*error="База не открыта или не указан путь резервной копии.";return false;}
+ const QString target=QFileInfo(destination).absoluteFilePath();if(target==m_path||QFile::exists(target)){if(error)*error="Файл уже существует или совпадает с текущей базой.";return false;}
+ sqlite3* source=nullptr;sqlite3* output=nullptr;const QByteArray sourcePath=QFile::encodeName(m_path),targetPath=QFile::encodeName(target);
+ int rc=sqlite3_open_v2(sourcePath.constData(),&source,SQLITE_OPEN_READONLY|SQLITE_OPEN_FULLMUTEX,nullptr);
+ if(rc!=SQLITE_OK){if(error)*error=QString::fromUtf8(source?sqlite3_errmsg(source):"Не удалось открыть исходную базу.");if(source)sqlite3_close(source);return false;}
+ sqlite3_busy_timeout(source,5000);rc=sqlite3_open_v2(targetPath.constData(),&output,SQLITE_OPEN_READWRITE|SQLITE_OPEN_CREATE|SQLITE_OPEN_FULLMUTEX,nullptr);
+ if(rc!=SQLITE_OK){if(error)*error=QString::fromUtf8(output?sqlite3_errmsg(output):"Не удалось создать файл резервной копии.");if(output)sqlite3_close(output);sqlite3_close(source);QFile::remove(target);return false;}
+ sqlite3_busy_timeout(output,5000);sqlite3_backup* backup=sqlite3_backup_init(output,"main",source,"main");
+ if(!backup){if(error)*error=QString::fromUtf8(sqlite3_errmsg(output));sqlite3_close(output);sqlite3_close(source);QFile::remove(target);return false;}
+ rc=sqlite3_backup_step(backup,-1);const int finishRc=sqlite3_backup_finish(backup);
+ const bool ok=(rc==SQLITE_DONE||rc==SQLITE_OK)&&finishRc==SQLITE_OK;
+ if(!ok&&error)*error=QString::fromUtf8(sqlite3_errmsg(output));
+ sqlite3_close(output);sqlite3_close(source);if(!ok)QFile::remove(target);return ok;
+}
 bool Database::restore(const QString& source,QString* error){
  const QString from=QFileInfo(source).absoluteFilePath();if(!QFileInfo::exists(from)||from==m_path){if(error)*error="Файл восстановления не найден или совпадает с текущей базой.";return false;}
  const QString validationName="nextbase_restore_validation";if(QSqlDatabase::contains(validationName)){auto old=QSqlDatabase::database(validationName);old.close();old=QSqlDatabase();}
  bool valid=false;{
   auto check=QSqlDatabase::addDatabase("QSQLITE",validationName);check.setDatabaseName(from);
-  if(check.open()){QSqlQuery integrity(check);valid=integrity.exec("PRAGMA integrity_check")&&integrity.next()&&integrity.value(0).toString()=="ok";if(!valid&&error)*error="Резервная копия SQLite не прошла integrity_check.";check.close();}
+  if(check.open()){QSqlQuery integrity(check);valid=integrity.exec("PRAGMA integrity_check")&&integrity.next()&&integrity.value(0).toString()=="ok";if(!valid&&error)*error="Резервная копия SQLite не прошла integrity_check.";integrity.finish();check.close();}
   else if(error)*error="Не удалось открыть резервную копию: "+check.lastError().text();
  }
  QSqlDatabase::removeDatabase(validationName);if(!valid)return false;

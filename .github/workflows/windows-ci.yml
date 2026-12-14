@@ -17,7 +17,7 @@ jobs:
           arch: win64_msvc2022_64
       - uses: ilammy/msvc-dev-cmd@v1
       - name: Install dependencies
-        run: vcpkg install yaml-cpp:x64-windows
+        run: vcpkg install yaml-cpp:x64-windows sqlite3:x64-windows
       - name: Configure
         run: cmake -S . -B build -A x64 -DCMAKE_TOOLCHAIN_FILE="$env:VCPKG_INSTALLATION_ROOT/scripts/buildsystems/vcpkg.cmake"
       - name: Build

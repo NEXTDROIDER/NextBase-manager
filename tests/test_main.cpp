@@ -3,6 +3,7 @@
 #include <QFile>
 #include <QSqlQuery>
 #include <QSqlError>
+#include <QSqlRecord>
 #include <iostream>
 #include "yaml/YamlEngine.h"
 #include "database/Database.h"

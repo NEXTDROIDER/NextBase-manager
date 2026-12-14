@@ -11,7 +11,8 @@ public:
  bool insert(const QString& table,const QVariantMap& values,QString* error=nullptr);
  bool update(const QString& table,qint64 id,const QVariantMap& values,QString* error=nullptr);
  bool remove(const QString& table,qint64 id,QString* error=nullptr);
- QSqlQuery select(const QString& table,const QString& filter={},const QString& orderBy={},bool descending=false,int limit=500,QString* error=nullptr) const;
+ QSqlQuery select(const QString& table,const QString& orderBy={},bool descending=false,int limit=500,QString* error=nullptr) const;
+ QSqlQuery selectWhere(const QString& table,const QString& column,const QString& operation,const QVariant& value,const QString& orderBy={},bool descending=false,int limit=500,QString* error=nullptr) const;
  QStringList tables(QString* error=nullptr) const;
  bool backup(const QString& destination,QString* error=nullptr);
  bool restore(const QString& source,QString* error=nullptr);
@@ -22,7 +23,6 @@ private:
  static bool validIdentifier(const QString& value);
  static QString quoteIdentifier(const QString& value);
  static QString sqlType(const QString& type);
- bool execute(const QString& sql,QString* error=nullptr) const;
  QSqlDatabase m_db;
  QString m_path;
 };

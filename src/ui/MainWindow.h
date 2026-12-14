@@ -3,8 +3,8 @@
 #include <QTableWidget>
 #include <QPlainTextEdit>
 #include <QLabel>
-#include "../yaml/YamlEngine.h"
-#include "../database/Database.h"
+#include "yaml/YamlEngine.h"
+#include "database/Database.h"
 class MainWindow:public QMainWindow{
  Q_OBJECT
 public: explicit MainWindow(QWidget* parent=nullptr);

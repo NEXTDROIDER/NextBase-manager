@@ -3,6 +3,8 @@
 #include <QRegularExpression>
 #include <QDate>
 #include <QDateTime>
+#include <QJsonDocument>
+#include <QJsonParseError>
 #include <algorithm>
 #include <stdexcept>
 namespace nb {
@@ -44,7 +46,7 @@ void YamlEngine::setSchema(const QString& table,const QVector<Column>& columns) 
  for(const auto& c:columns){YAML::Node n;n["name"]=c.name.toStdString();n["source"]=c.source.toStdString();n["type"]=c.type.toStdString();n["required"]=c.required;n["unique"]=c.unique;if(!c.defaultValue.isEmpty())n["default"]=c.defaultValue.toStdString();if(!c.transform.isEmpty())n["transform"]=c.transform.toStdString();if(!c.description.isEmpty())n["description"]=c.description.toStdString();m_root["columns"].push_back(n);}
 }
 bool YamlEngine::saveFile(const QString& path, QString* error) const {
- try { YAML::Emitter out; out << m_root; QFile f(path); if(!f.open(QIODevice::WriteOnly|QIODevice::Text)){if(error)*error=f.errorString();return false;} f.write(out.c_str()); return true; }
+ try { YAML::Emitter out; out << m_root; QFile f(path); if(!f.open(QIODevice::WriteOnly|QIODevice::Text)){if(error)*error=f.errorString();return false;} f.write(QByteArray(out.c_str())); return true; }
  catch(const std::exception& e){if(error)*error=QString::fromUtf8(e.what());return false;}
 }
 ProcessResult YamlEngine::process(const QString& input) const {
@@ -68,6 +70,7 @@ ProcessResult YamlEngine::process(const QString& input) const {
    else if(c.type=="Boolean"){QString b=s.toLower();if(b=="true"||b=="1"||b=="yes"||b=="да")v=true;else if(b=="false"||b=="0"||b=="no"||b=="нет")v=false;else{rec.error=QString("Строка %1: неверное Boolean в %2.").arg(lineNo+1).arg(c.name);break;}}
    else if(c.type=="Date"&&!QDate::fromString(s,Qt::ISODate).isValid()){rec.error=QString("Строка %1: дата %2 должна быть YYYY-MM-DD.").arg(lineNo+1).arg(c.name);break;}
    else if(c.type=="DateTime"&&!QDateTime::fromString(s,Qt::ISODate).isValid()){rec.error=QString("Строка %1: неверный DateTime в %2.").arg(lineNo+1).arg(c.name);break;}
+   else if(c.type=="JSON"){QJsonParseError pe;auto doc=QJsonDocument::fromJson(s.toUtf8(),&pe);if(pe.error!=QJsonParseError::NoError||doc.isNull()){rec.error=QString("Строка %1: поле %2 содержит некорректный JSON-объект или массив.").arg(lineNo+1).arg(c.name);break;}v=s;}
    else v=s;
    rec.values.insert(c.name,v);
   }
